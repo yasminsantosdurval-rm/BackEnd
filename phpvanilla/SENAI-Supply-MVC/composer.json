@@ -1,0 +1,9 @@
+{
+    "name": "senai/supply-mvc",
+    "description": "Sistema de gerenciamento de estoque SENAI Supply",
+    "autoload": {
+        "psr-4": {
+            "App\\": "src/"
+        }
+    }
+}
