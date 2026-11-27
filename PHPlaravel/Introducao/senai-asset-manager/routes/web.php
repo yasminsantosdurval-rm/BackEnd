@@ -6,41 +6,75 @@ use App\Http\Controllers\AtivoController;
 use App\Http\Controllers\ClienteController;
 use Illuminate\Support\Facades\Route;
 
-// Rota principal do painel de ativos.
+// Rotas do painel de ativos.
 Route::get("/", [AtivoController::class, "index"])
     ->name("ativos.index");
 
-// Rota para consultar o status do servidor.
 Route::get("/status", [AtivoController::class, "status"])
     ->name("ativos.status");
 
-// Rota para consultar os setores da fábrica.
 Route::get("/setores", [AtivoController::class, "setores"])
     ->name("ativos.setores");
 
-// Rota para consultar um ativo pelo código.
 Route::get("/ativos/{codigo}", [AtivoController::class, "detalhar"])
     ->name("ativos.detalhar");
 
-// Rota para verificar a saúde da aplicação.
+// Verifica a saúde da aplicação.
 Route::get("/healthz", function () {
     return response()->json([
         "status" => "UP",
         "uptime_segundos" => defined("LARAVEL_START")
             ? round(microtime(true) - LARAVEL_START, 2)
             : 0,
-        "memoria_mb" => round(
-            memory_get_usage(true) / 1024 / 1024,
-            2
-        )
+        "memoria_mb" => round(memory_get_usage(true) / 1024 / 1024, 2)
     ]);
 })->name("healthz");
 
-// Rota para buscar clientes por setor.
-Route::get("/clientes/setor/{setor?}", [ClienteController::class, "filtrarPorSetor"])
-    ->name("clientes.setor")
-    ->whereAlphaNumeric("setor");
+// Exercício 1: contratos por cliente e ano.
+Route::get(
+    "/clientes/{cliente}/contratos/{ano}",
+    [ClienteController::class, "contratosPorAno"]
+)
+    ->whereNumber("cliente")
+    ->where("ano", "[0-9]{4}")
+    ->name("clientes.contratos");
 
-// Rotas RESTful de clientes.
+// Exercício 3: origem da requisição.
+Route::get(
+    "/clientes/origem",
+    [ClienteController::class, "origemRequisicao"]
+)->name("clientes.origem");
+
+// Filtro de clientes por setor.
+Route::get(
+    "/clientes/setor/{setor?}",
+    [ClienteController::class, "filtrarPorSetor"]
+)
+    ->whereAlphaNumeric("setor")
+    ->name("clientes.setor");
+
+// Exercício 5: alteração de status.
+Route::patch(
+    "/clientes/{id}/status",
+    [ClienteController::class, "alterarStatus"]
+)
+    ->whereNumber("id")
+    ->name("clientes.status");
+
+// Exercício 4: auditoria.
+Route::prefix("admin")
+    ->name("admin.")
+    ->group(function () {
+        Route::get(
+            "/auditoria/clientes",
+            [ClienteController::class, "auditoriaClientes"]
+        )->name("auditoria.clientes");
+    });
+
+// CRUD de clientes.
 Route::resource("clientes", ClienteController::class)
-    ->whereNumber("clientes");
+    ->whereNumber("cliente");
+
+// Fornecedores: somente listagem e detalhes.
+Route::resource("fornecedores", \App\Http\Controllers\FornecedorController::class)
+    ->only(["index", "show"]);
